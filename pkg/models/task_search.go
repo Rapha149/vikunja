@@ -74,6 +74,12 @@ var subTableFilters = SubTableFilters{
 		FilterableField: "parent_project_id",
 		AllowNullCheck:  false,
 	},
+	"bucket": {
+		Table:           "buckets",
+		BaseFilter:      "task_buckets.bucket_id = buckets.id",
+		FilterableField: "title",
+		AllowNullCheck:  true,
+	},
 }
 
 var strictComparators = map[taskFilterComparator]bool{
@@ -117,6 +123,10 @@ func (sf *SubTableFilter) ToBaseSubQuery(taskAlias string) *builder.Builder {
 	// little hack to add users table for assignees filter
 	if sf.Table == "task_assignees" {
 		cond.Join("INNER", "users", "users.id = user_id")
+	}
+
+	if sf.Table == "buckets" {
+		cond.Join("INNER", "task_buckets", "tasks.id = task_buckets.task_id")
 	}
 
 	return cond
@@ -309,15 +319,15 @@ func convertFiltersToDBFilterCondWithAlias(rawFilters []*taskFilter, includeNull
 	return filterCond, nil
 }
 
-func hasBucketIDInParsedFilter(filters []*taskFilter) bool {
+func hasBucketInParsedFilter(filters []*taskFilter) bool {
 	for _, filter := range filters {
 		if subfilters, is := filter.value.([]*taskFilter); is {
-			has := hasBucketIDInParsedFilter(subfilters)
+			has := hasBucketInParsedFilter(subfilters)
 			if has {
 				return true
 			}
 		}
-		if filter.field == taskPropertyBucketID {
+		if filter.field == taskPropertyBucketID || filter.field == taskPropertyBucket {
 			return true
 		}
 	}
@@ -426,7 +436,7 @@ func (d *dbTaskSearcher) buildSubtaskRootCondition(opts *taskSearchOptions) (bui
 //nolint:gocyclo
 func (d *dbTaskSearcher) Search(opts *taskSearchOptions) (tasks []*Task, totalCount int64, err error) {
 
-	joinTaskBuckets := hasBucketIDInParsedFilter(opts.parsedFilters)
+	joinTaskBuckets := hasBucketInParsedFilter(opts.parsedFilters)
 
 	var expandSubtasks = false
 	for _, expandable := range opts.expand {

@@ -54,6 +54,7 @@ const (
 	// Not a task column: sorts by search relevance on ParadeDB. Valid for
 	// sorting only, silently skipped when the database or query cannot score.
 	taskPropertyRelevance string = "relevance"
+	taskPropertyBucket        string = "bucket"
 )
 
 const (
