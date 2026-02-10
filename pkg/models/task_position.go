@@ -571,7 +571,7 @@ func ensureTaskPositionsForSavedFilterView(s *xorm.Session, a web.Auth, projects
 	}
 
 	// Check before converting: the conversion renames the field to task_buckets.bucket_id in place.
-	joinTaskBuckets := hasBucketIDInParsedFilter(parsedFilters)
+	joinTaskBuckets := hasBucketInParsedFilter(parsedFilters)
 
 	filterCond, err := convertFiltersToDBFilterCond(parsedFilters, opts.filterIncludeNulls)
 	if err != nil {
